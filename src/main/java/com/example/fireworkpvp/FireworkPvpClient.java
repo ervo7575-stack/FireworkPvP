@@ -1,23 +1,28 @@
+
 package com.example.fireworkpvp;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.item.FireworkRocketItem;
+import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
+import net.minecraft.entity.EquipmentSlot;
 import org.lwjgl.glfw.GLFW;
 
 public class FireworkPvpClient implements ClientModInitializer {
+
     private static KeyBinding menuKey;
     private static boolean enabled = false;
     private static int delayMs = 50;
     private static long lastUseTime = 0L;
-    private static boolean useWasDown = false;
 
     @Override
     public void onInitializeClient() {
+
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.fireworkpvp.menu",
                 InputUtil.Type.KEYSYM,
@@ -26,36 +31,48 @@ public class FireworkPvpClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+
             while (menuKey.wasPressed()) {
                 client.setScreen(new FireworkPvpScreen());
-  }
+            }
 
-            if (client.player == null || client.world == null || client.interactionManager == null) {
-                useWasDown = false;
+            if (client.player == null ||
+                client.world == null ||
+                client.interactionManager == null) {
                 return;
-  }
+            }
 
-            boolean useDown = client.options.useKey.isPressed();
-            if (!enabled || !useDown) {
-                useWasDown = useDown;
-                return;
-  }
+            if (!enabled) return;
 
-            // Only trigger when a firework rocket is held in the main hand.
-            if (!(client.player.getMainHandStack().getItem() instanceof FireworkRocketItem)) {
-                useWasDown = useDown;
+            // Elytra kontrolü
+            if (!client.player.getEquippedStack(EquipmentSlot.CHEST)
+                    .isOf(Items.ELYTRA)) {
                 return;
-  }
+            }
+
+            // Elytra uçuş kontrolü
+            if (!client.player.isFallFlying()) {
+                return;
+            }
+
+            // Ana elde roket kontrolü
+            if (!(client.player.getMainHandStack()
+                    .getItem() instanceof FireworkRocketItem)) {
+                return;
+            }
 
             long now = System.currentTimeMillis();
             long wait = Math.max(0, delayMs);
 
-            // 0 ms means once per client tick (Minecraft's normal tick limit).
-            if (now - lastUseTime >= wait && (useDown || useWasDown)) {
-                client.interactionManager.interactItem(client.player, client.world, Hand.MAIN_HAND);
+            if (now - lastUseTime >= wait) {
+                client.interactionManager.interactItem(
+                        client.player,
+                        client.world,
+                        Hand.MAIN_HAND
+                );
+
                 lastUseTime = now;
-  }
-            useWasDown = useDown;
+            }
         });
     }
 
