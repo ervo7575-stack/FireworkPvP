@@ -1,12 +1,16 @@
+
 {
   "schemaVersion": 1,
   "id": "fireworkpvp",
   "version": "${version}",
   "name": "FireworkPvP",
-  "description": "A client-side firework helper with a configurable delay.",
+  "description": "Made by §cxxcc",
+  "icon": "assets/fireworkpvp/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.example.fireworkpvp.FireworkPvpClient"]
+    "client": [
+      "com.example.fireworkpvp.FireworkPvpClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.14.0",
