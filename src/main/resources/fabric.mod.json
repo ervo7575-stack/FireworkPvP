@@ -1,1 +1,16 @@
-
+{
+  "schemaVersion": 1,
+  "id": "fireworkpvp",
+  "version": "${version}",
+  "name": "FireworkPvP",
+  "description": "A client-side firework helper with a configurable delay.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.fireworkpvp.FireworkPvpClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "minecraft": "1.18.2",
+    "fabric": "*"
+  }
+}
