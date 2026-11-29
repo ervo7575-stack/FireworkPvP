@@ -19,11 +19,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Grant execute permission
-        run: chmod +x gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.6.4'
 
       - name: Build Mod
-        run: ./gradlew build --no-daemon
+        run: gradle build --no-daemon
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
@@ -31,4 +33,3 @@ jobs:
           name: FireworkPvP-Mod
           path: build/libs/*.jar
           if-no-files-found: error
-
