@@ -36,45 +36,55 @@ public class FireworkPvpClient implements ClientModInitializer {
             while (menuKey.wasPressed()) {
                 client.setScreen(new FireworkPvpScreen());
             }
-        });
 
-        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-
-            MinecraftClient client = MinecraftClient.getInstance();
-
-            if (client.player != player
-                    || client.world != world
+            if (client.player == null || client.world == null
                     || client.interactionManager == null) {
-                return ActionResult.PASS;
+                return;
             }
 
-            if (!enabled || hand != Hand.MAIN_HAND) {
-                return ActionResult.PASS;
+            if (!enabled || !client.options.useKey.isPressed()) {
+                return;
             }
 
-            if (!player.isFallFlying()) {
-                return ActionResult.PASS;
+            if (!client.player.isFallFlying()) {
+                return;
             }
 
-            if (!player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
-                return ActionResult.PASS;
+            if (!client.player.getEquippedStack(EquipmentSlot.CHEST)
+                    .isOf(Items.ELYTRA)) {
+                return;
             }
 
-            if (!(player.getStackInHand(hand).getItem() instanceof FireworkRocketItem)) {
-                return ActionResult.PASS;
+            if (!(client.player.getMainHandStack().getItem()
+                    instanceof FireworkRocketItem)) {
+                return;
             }
 
             long now = System.currentTimeMillis();
 
-            if (now - lastUseTime < delayMs) {
+            if (now - lastUseTime >= delayMs) {
+                client.interactionManager.interactItem(
+                        client.player, client.world, Hand.MAIN_HAND
+                );
+                lastUseTime = now;
+            }
+        });
+
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client.player != player || client.world != world
+                    || client.interactionManager == null
+                    || !enabled || hand != Hand.MAIN_HAND
+                    || !player.isFallFlying()
+                    || !player.getEquippedStack(EquipmentSlot.CHEST)
+                    .isOf(Items.ELYTRA)
+                    || !(player.getStackInHand(hand).getItem()
+                    instanceof FireworkRocketItem)) {
                 return ActionResult.PASS;
             }
 
-            lastUseTime = now;
-
-            client.interactionManager.interactItem(player, world, hand);
-
-            return ActionResult.SUCCESS;
+            return ActionResult.PASS;
         });
     }
 
