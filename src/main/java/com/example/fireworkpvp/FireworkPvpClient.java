@@ -4,13 +4,15 @@ package com.example.fireworkpvp;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.FireworkRocketItem;
 import net.minecraft.item.Items;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.entity.EquipmentSlot;
 import org.lwjgl.glfw.GLFW;
 
 public class FireworkPvpClient implements ClientModInitializer {
@@ -31,48 +33,48 @@ public class FireworkPvpClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-
             while (menuKey.wasPressed()) {
                 client.setScreen(new FireworkPvpScreen());
             }
+        });
 
-            if (client.player == null ||
-                client.world == null ||
-                client.interactionManager == null) {
-                return;
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client.player != player
+                    || client.world != world
+                    || client.interactionManager == null) {
+                return ActionResult.PASS;
             }
 
-            if (!enabled) return;
-
-            // Elytra kontrolü
-            if (!client.player.getEquippedStack(EquipmentSlot.CHEST)
-                    .isOf(Items.ELYTRA)) {
-                return;
+            if (!enabled || hand != Hand.MAIN_HAND) {
+                return ActionResult.PASS;
             }
 
-            // Elytra uçuş kontrolü
-            if (!client.player.isFallFlying()) {
-                return;
+            if (!player.isFallFlying()) {
+                return ActionResult.PASS;
             }
 
-            // Ana elde roket kontrolü
-            if (!(client.player.getMainHandStack()
-                    .getItem() instanceof FireworkRocketItem)) {
-                return;
+            if (!player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+                return ActionResult.PASS;
+            }
+
+            if (!(player.getStackInHand(hand).getItem() instanceof FireworkRocketItem)) {
+                return ActionResult.PASS;
             }
 
             long now = System.currentTimeMillis();
-            long wait = Math.max(0, delayMs);
 
-            if (now - lastUseTime >= wait) {
-                client.interactionManager.interactItem(
-                        client.player,
-                        client.world,
-                        Hand.MAIN_HAND
-                );
-
-                lastUseTime = now;
+            if (now - lastUseTime < delayMs) {
+                return ActionResult.PASS;
             }
+
+            lastUseTime = now;
+
+            client.interactionManager.interactItem(player, world, hand);
+
+            return ActionResult.SUCCESS;
         });
     }
 
